@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyDeadRedemption RL</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rye&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sand:    #c9a96e;
+      --dark:    #1a0f00;
+      --brown:   #3d1f00;
+      --gold:    #d4a017;
+      --rust:    #8b3a00;
+      --cream:   #f5e6c8;
+      --smoke:   rgba(201,169,110,0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background-color: var(--dark);
+      color: var(--cream);
+      font-family: 'Crimson Text', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.4;
+    }
+
+    /* horizontal rule ornament */
+    .ornament {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 0 auto;
+      max-width: 700px;
+    }
+    .ornament::before,
+    .ornament::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+    }
+    .ornament span {
+      color: var(--gold);
+      font-size: 1.4rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 80px 24px 48px;
+      position: relative;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 600px; height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'Crimson Text', serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 4px 16px;
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeUp 0.6s ease 0.1s forwards;
+    }
+
+    h1 {
+      font-family: 'Rye', cursive;
+      font-size: clamp(2.5rem, 7vw, 5rem);
+      color: var(--cream);
+      line-height: 1.1;
+      text-shadow: 0 0 40px rgba(212,160,23,0.3);
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.2s forwards;
+    }
+
+    h1 span { color: var(--gold); }
+
+    .subtitle {
+      margin-top: 16px;
+      font-size: 1.2rem;
+      color: var(--sand);
+      font-style: italic;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.35s forwards;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 64px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 72px;
+    }
+
+    section {
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards;
+    }
+    section:nth-child(1) { animation-delay: 0.5s; }
+    section:nth-child(2) { animation-delay: 0.7s; }
+
+    .section-label {
+      font-family: 'Rye', cursive;
+      font-size: 1.6rem;
+      color: var(--gold);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, var(--rust), transparent);
+    }
+
+    .media-frame {
+      background: var(--brown);
+      border: 1px solid var(--rust);
+      border-radius: 2px;
+      padding: 16px;
+      position: relative;
+      box-shadow:
+        0 0 0 1px var(--dark),
+        0 8px 40px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(212,160,23,0.1);
+    }
+
+    .media-frame::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(212,160,23,0.15);
+      pointer-events: none;
+    }
+
+    .media-frame img {
+      width: 100%;
+      display: block;
+      border-radius: 1px;
+    }
+
+    .caption {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--sand);
+      font-style: italic;
+      letter-spacing: 0.05em;
+    }
+
+    .description {
+      font-size: 1.15rem;
+      line-height: 1.8;
+      color: var(--cream);
+      max-width: 680px;
+      margin: 0 auto 40px;
+      text-align: center;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 40px;
+    }
+
+    .stat {
+      border: 1px solid var(--rust);
+      padding: 20px 12px;
+      text-align: center;
+      background: var(--smoke);
+      position: relative;
+    }
+    .stat::before {
+      content: '';
+      position: absolute;
+      top: 4px; left: 4px; right: 4px; bottom: 4px;
+      border: 1px solid rgba(212,160,23,0.08);
+      pointer-events: none;
+    }
+
+    .stat-value {
+      font-family: 'Rye', cursive;
+      font-size: 1.8rem;
+      color: var(--gold);
+      display: block;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--sand);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 4px;
+      display: block;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 24px;
+      color: var(--rust);
+      font-size: 0.9rem;
+      border-top: 1px solid rgba(139,58,0,0.3);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Q-Learning Project</div>
+  <h1>Py<span>Dead</span>Redemption</h1>
+  <p class="subtitle">Reinforcement Learning на диком западе</p>
+</header>
+
+<main>
+
+  <section>
+    <div style="text-align:center; margin-bottom: 40px;">
+      <p class="description">
+        Агент-ковбой обучается методом Q-learning: собирает золото, избегает бандита и капканов,
+        добирается до салуна. Среда написана с нуля на Python + Pygame.
+      </p>
+      <div class="ornament"><span>✦</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-value">Q-Table</span>
+        <span class="stat-label">Алгоритм</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">10 000</span>
+        <span class="stat-label">Эпизодов обучения</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">120+</span>
+        <span class="stat-label">Макс. награда</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-label">🤠 Gameplay</div>
+    <div class="media-frame">
+      <img src="assets/gameplay.gif" alt="Gameplay GIF">
+    </div>
+    <p class="caption">Агент в действии — обученный ковбой проходит уровень</p>
+  </section>
+
+  <section>
+    <div class="section-label">📈 Обучение агента</div>
+    <div class="media-frame">
+      <img src="assets/fresh_training_graph.png" alt="Training Graph">
+    </div>
+    <p class="caption">Средняя награда по эпизодам — скользящее среднее 100 эп.</p>
+  </section>
+
+</main>
+
+<footer>
+  PyDeadRedemption &nbsp;·&nbsp; Q-Learning &nbsp;·&nbsp; Python · Pygame · NumPy
+</footer>
+
+</body>
+</html>
+```
